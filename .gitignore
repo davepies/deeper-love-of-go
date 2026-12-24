@@ -1,0 +1,31 @@
+# Binaries and test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace / vendor
+vendor/
+go.work
+go.work.sum
+
+# Coverage and profiling output
+*.coverprofile
+coverage.*
+*.pprof
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
