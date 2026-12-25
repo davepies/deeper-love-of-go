@@ -7,10 +7,7 @@ import (
 )
 
 func main() {
-	book := books.Book{
-		Title:  "Engineering in Plain Sight",
-		Author: "Grady Hillhouse",
-		Copies: 2,
+	for _, b := range books.GetAllBooks() {
+		fmt.Println(books.BookToString(b))
 	}
-	fmt.Println(books.BookToString(book))
 }
