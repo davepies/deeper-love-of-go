@@ -21,5 +21,5 @@ func main() {
 		return
 	}
 
-	fmt.Println(books.BookToString(book))
+	fmt.Println(book)
 }

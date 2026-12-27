@@ -13,7 +13,7 @@ type Book struct {
 	Copies int
 }
 
-func BookToString(b Book) string {
+func (b Book) String() string {
 	return fmt.Sprintf("%s by %s (copies: %d)", b.Title, b.Author, b.Copies)
 }
 

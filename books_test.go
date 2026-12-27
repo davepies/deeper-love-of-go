@@ -35,7 +35,7 @@ func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 	}
 
 	want := "Sea Room by Adam Nicolson (copies: 2)"
-	got := books.BookToString(book)
+	got := book.ToString()
 
 	if want != got {
 		t.Fatalf("want %q, got %q", want, got)
