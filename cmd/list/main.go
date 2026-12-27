@@ -7,7 +7,8 @@ import (
 )
 
 func main() {
-	for _, b := range books.GetAllBooks() {
+	catalog := books.GetCatalog()
+	for _, b := range books.GetAllBooks(catalog) {
 		fmt.Println(books.BookToString(b))
 	}
 }

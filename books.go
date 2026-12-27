@@ -1,6 +1,10 @@
 package books
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+	"slices"
+)
 
 type Book struct {
 	ID     string
@@ -13,30 +17,37 @@ func BookToString(b Book) string {
 	return fmt.Sprintf("%s by %s (copies: %d)", b.Title, b.Author, b.Copies)
 }
 
-var catalog = []Book{
-	{
-		ID:     "abc1",
-		Title:  "In the Company of Cheerful Ladies",
-		Author: "Alexander McCall Smith",
-		Copies: 1,
-	},
-	{
-		ID:     "abc2",
-		Title:  "White Heat",
-		Author: "Dominic Sandbrook",
-		Copies: 2,
-	},
+func GetAllBooks(catalog map[string]Book) []Book {
+	// maps.Values returns an iterator. It is like a "lazy" slice,
+	// as in: it doesn't actually produce any elements until asked (e.g.: range over)
+	// or use slices.Collect
+	return slices.Collect(maps.Values(catalog))
 }
 
-func GetAllBooks() []Book {
-	return catalog
+func GetBook(catalog map[string]Book, ID string) (Book, bool) {
+	// this only works for assignments or initializations, so we can't return it directly
+	book, ok := catalog[ID]
+
+	return book, ok
 }
 
-func GetBook(ID string) (Book, bool) {
-	for _, book := range catalog {
-		if book.ID == ID {
-			return book, true
-		}
+func AddBook(catalog map[string]Book, book Book) {
+	catalog[book.ID] = book
+}
+
+func GetCatalog() map[string]Book {
+	return map[string]Book{
+		"abc1": {
+			ID:     "abc1",
+			Title:  "In the Company of Cheerful Ladies",
+			Author: "Alexander McCall Smith",
+			Copies: 1,
+		},
+		"abc2": {
+			ID:     "abc2",
+			Title:  "White Heat",
+			Author: "Dominic Sandbrook",
+			Copies: 2,
+		},
 	}
-	return Book{}, false
 }

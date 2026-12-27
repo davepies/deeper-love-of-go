@@ -1,11 +1,29 @@
 package books_test
 
 import (
+	"cmp"
 	"slices"
 	"testing"
 
 	"books"
 )
+
+func getTestCatalog() map[string]books.Book {
+	return map[string]books.Book{
+		"abc1": {
+			ID:     "abc1",
+			Title:  "In the Company of Cheerful Ladies",
+			Author: "Alexander McCall Smith",
+			Copies: 1,
+		},
+		"abc2": {
+			ID:     "abc2",
+			Title:  "White Heat",
+			Author: "Dominic Sandbrook",
+			Copies: 2,
+		},
+	}
+}
 
 func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 	t.Parallel()
@@ -40,7 +58,10 @@ func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 			Copies: 2,
 		},
 	}
-	got := books.GetAllBooks()
+	got := books.GetAllBooks(getTestCatalog())
+	slices.SortFunc(got, func(a, b books.Book) int {
+		return cmp.Compare(a.Author, b.Author)
+	})
 
 	if !slices.Equal(want, got) {
 		t.Fatalf("want %#v, got %#v", want, got)
@@ -55,7 +76,7 @@ func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 		Author: "Alexander McCall Smith",
 		Copies: 1,
 	}
-	got, ok := books.GetBook("abc1")
+	got, ok := books.GetBook(getTestCatalog(), "abc1")
 
 	if !ok {
 		t.Fatalf("book not found")
@@ -68,9 +89,31 @@ func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 
 func TestGetBook_ReturnsFalseWhenBookNotFound(t *testing.T) {
 	t.Parallel()
-	_, ok := books.GetBook("does-not-exist")
+	_, ok := books.GetBook(getTestCatalog(), "does-not-exist")
 
 	if ok {
 		t.Fatal("want false for nonexisting ID, got true")
+	}
+}
+
+func TestAddBook_AddsGivenBookToCatalog(t *testing.T) {
+	t.Parallel()
+
+	catalog := getTestCatalog()
+	newBook := books.Book{
+		ID:     "abc3",
+		Title:  "The Deeper Love of Go",
+		Author: "John Arundel",
+		Copies: 3,
+	}
+
+	if _, ok := books.GetBook(catalog, newBook.ID); ok {
+		t.Fatal("book already present")
+	}
+
+	books.AddBook(catalog, newBook)
+
+	if _, ok := books.GetBook(catalog, newBook.ID); !ok {
+		t.Fatal("added book not found")
 	}
 }
