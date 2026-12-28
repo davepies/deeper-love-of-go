@@ -8,8 +8,8 @@ import (
 	"books"
 )
 
-func getTestCatalog() map[string]books.Book {
-	return map[string]books.Book{
+func getTestCatalog() books.Catalog {
+	return books.Catalog{
 		"abc1": {
 			ID:     "abc1",
 			Title:  "In the Company of Cheerful Ladies",
@@ -35,7 +35,7 @@ func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 	}
 
 	want := "Sea Room by Adam Nicolson (copies: 2)"
-	got := book.ToString()
+	got := book.String()
 
 	if want != got {
 		t.Fatalf("want %q, got %q", want, got)
@@ -44,6 +44,7 @@ func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 
 func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 	t.Parallel()
+	catalog := getTestCatalog()
 	want := []books.Book{
 		{
 			ID:     "abc1",
@@ -58,7 +59,8 @@ func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 			Copies: 2,
 		},
 	}
-	got := books.GetAllBooks(getTestCatalog())
+	got := catalog.GetAllBooks()
+
 	slices.SortFunc(got, func(a, b books.Book) int {
 		return cmp.Compare(a.Author, b.Author)
 	})
@@ -70,13 +72,14 @@ func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 
 func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 	t.Parallel()
+	catalog := getTestCatalog()
 	want := books.Book{
 		ID:     "abc1",
 		Title:  "In the Company of Cheerful Ladies",
 		Author: "Alexander McCall Smith",
 		Copies: 1,
 	}
-	got, ok := books.GetBook(getTestCatalog(), "abc1")
+	got, ok := catalog.GetBook("abc1")
 
 	if !ok {
 		t.Fatalf("book not found")
@@ -89,7 +92,7 @@ func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 
 func TestGetBook_ReturnsFalseWhenBookNotFound(t *testing.T) {
 	t.Parallel()
-	_, ok := books.GetBook(getTestCatalog(), "does-not-exist")
+	_, ok := books.GetCatalog().GetBook("does-not-exist")
 
 	if ok {
 		t.Fatal("want false for nonexisting ID, got true")
@@ -98,7 +101,6 @@ func TestGetBook_ReturnsFalseWhenBookNotFound(t *testing.T) {
 
 func TestAddBook_AddsGivenBookToCatalog(t *testing.T) {
 	t.Parallel()
-
 	catalog := getTestCatalog()
 	newBook := books.Book{
 		ID:     "abc3",
@@ -107,13 +109,24 @@ func TestAddBook_AddsGivenBookToCatalog(t *testing.T) {
 		Copies: 3,
 	}
 
-	if _, ok := books.GetBook(catalog, newBook.ID); ok {
+	if _, ok := catalog.GetBook(newBook.ID); ok {
 		t.Fatal("book already present")
 	}
 
-	books.AddBook(catalog, newBook)
+	catalog.AddBook(newBook)
 
-	if _, ok := books.GetBook(catalog, newBook.ID); !ok {
+	if _, ok := catalog.GetBook(newBook.ID); !ok {
 		t.Fatal("added book not found")
+	}
+}
+
+func TestSetCopies_SetsNumbersOfCopiesToGivenValues(t *testing.T) {
+	t.Parallel()
+	book := books.Book{
+		Copies: 5,
+	}
+	book.SetCopies(12)
+	if book.Copies != 12 {
+		t.Fatalf("want 12 copies, got %d", book.Copies)
 	}
 }
