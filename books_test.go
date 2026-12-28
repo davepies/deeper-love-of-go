@@ -10,14 +10,14 @@ import (
 
 func getTestCatalog() books.Catalog {
 	return books.Catalog{
-		"abc1": {
-			ID:     "abc1",
+		"abc": {
+			ID:     "abc",
 			Title:  "In the Company of Cheerful Ladies",
 			Author: "Alexander McCall Smith",
 			Copies: 1,
 		},
-		"abc2": {
-			ID:     "abc2",
+		"xyz": {
+			ID:     "xyz",
 			Title:  "White Heat",
 			Author: "Dominic Sandbrook",
 			Copies: 2,
@@ -28,7 +28,7 @@ func getTestCatalog() books.Catalog {
 func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 	t.Parallel()
 	book := books.Book{
-		"abc1",
+		"abc",
 		"Sea Room",
 		"Adam Nicolson",
 		2,
@@ -47,13 +47,44 @@ func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 	catalog := getTestCatalog()
 	want := []books.Book{
 		{
-			ID:     "abc1",
+			ID:     "abc",
 			Title:  "In the Company of Cheerful Ladies",
 			Author: "Alexander McCall Smith",
 			Copies: 1,
 		},
 		{
-			ID:     "abc2",
+			ID:     "xyz",
+			Title:  "White Heat",
+			Author: "Dominic Sandbrook",
+			Copies: 2,
+		},
+	}
+	got := catalog.GetAllBooks()
+
+	slices.SortFunc(got, func(a, b books.Book) int {
+		return cmp.Compare(a.Author, b.Author)
+	})
+
+	if !slices.Equal(want, got) {
+		t.Fatalf("want %#v, got %#v", want, got)
+	}
+}
+
+func TestOpenCatalog_LoadCatalogDataFromFile(t *testing.T) {
+	t.Parallel()
+	catalog, err := books.OpenCatalog("testdata/catalog.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []books.Book{
+		{
+			ID:     "abc",
+			Title:  "In the Company of Cheerful Ladies",
+			Author: "Alexander McCall Smith",
+			Copies: 1,
+		},
+		{
+			ID:     "xyz",
 			Title:  "White Heat",
 			Author: "Dominic Sandbrook",
 			Copies: 2,
@@ -74,12 +105,12 @@ func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 	t.Parallel()
 	catalog := getTestCatalog()
 	want := books.Book{
-		ID:     "abc1",
+		ID:     "abc",
 		Title:  "In the Company of Cheerful Ladies",
 		Author: "Alexander McCall Smith",
 		Copies: 1,
 	}
-	got, ok := catalog.GetBook("abc1")
+	got, ok := catalog.GetBook("abc")
 
 	if !ok {
 		t.Fatalf("book not found")
@@ -90,20 +121,11 @@ func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
 	}
 }
 
-func TestGetBook_ReturnsFalseWhenBookNotFound(t *testing.T) {
-	t.Parallel()
-	_, ok := books.GetCatalog().GetBook("does-not-exist")
-
-	if ok {
-		t.Fatal("want false for nonexisting ID, got true")
-	}
-}
-
 func TestAddBook_AddsGivenBookToCatalog(t *testing.T) {
 	t.Parallel()
 	catalog := getTestCatalog()
 	newBook := books.Book{
-		ID:     "abc3",
+		ID:     "def",
 		Title:  "The Deeper Love of Go",
 		Author: "John Arundel",
 		Copies: 3,

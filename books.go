@@ -1,8 +1,10 @@
 package books
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 )
 
@@ -41,19 +43,18 @@ func (catalog Catalog) AddBook(book Book) {
 	catalog[book.ID] = book
 }
 
-func GetCatalog() Catalog {
-	return Catalog{
-		"abc1": {
-			ID:     "abc1",
-			Title:  "In the Company of Cheerful Ladies",
-			Author: "Alexander McCall Smith",
-			Copies: 1,
-		},
-		"abc2": {
-			ID:     "abc2",
-			Title:  "White Heat",
-			Author: "Dominic Sandbrook",
-			Copies: 2,
-		},
+func OpenCatalog(path string) (*Catalog, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
 	}
+	defer file.Close()
+
+	catalog := &Catalog{}
+	err = json.UnmarshalRead(file, catalog)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog, nil
 }

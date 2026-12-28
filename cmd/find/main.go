@@ -13,7 +13,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	catalog := books.GetCatalog()
+	catalog, err := books.OpenCatalog("testdata/catalog.json")
+	if err != nil {
+		fmt.Printf("opening catalog: %v\n", err)
+		return
+	}
+
 	ID := os.Args[1]
 	book, ok := catalog.GetBook(ID)
 	if !ok {
