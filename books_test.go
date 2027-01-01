@@ -25,6 +25,32 @@ func getTestCatalog() books.Catalog {
 	}
 }
 
+func assertTestBooks(t *testing.T, got []books.Book) {
+	t.Helper()
+	want := []books.Book{
+		{
+			ID:     "abc",
+			Title:  "In the Company of Cheerful Ladies",
+			Author: "Alexander McCall Smith",
+			Copies: 1,
+		},
+		{
+			ID:     "xyz",
+			Title:  "White Heat",
+			Author: "Dominic Sandbrook",
+			Copies: 2,
+		},
+	}
+
+	slices.SortFunc(got, func(a, b books.Book) int {
+		return cmp.Compare(a.Author, b.Author)
+	})
+
+	if !slices.Equal(want, got) {
+		t.Fatalf("want %#v, got %#v", want, got)
+	}
+}
+
 func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 	t.Parallel()
 	book := books.Book{
@@ -45,60 +71,29 @@ func TestBookToString_FormatsBookInfoAsString(t *testing.T) {
 func TestGetAllBooks_ReturnsAllBooks(t *testing.T) {
 	t.Parallel()
 	catalog := getTestCatalog()
-	want := []books.Book{
-		{
-			ID:     "abc",
-			Title:  "In the Company of Cheerful Ladies",
-			Author: "Alexander McCall Smith",
-			Copies: 1,
-		},
-		{
-			ID:     "xyz",
-			Title:  "White Heat",
-			Author: "Dominic Sandbrook",
-			Copies: 2,
-		},
-	}
-	got := catalog.GetAllBooks()
+	bookList := catalog.GetAllBooks()
 
-	slices.SortFunc(got, func(a, b books.Book) int {
-		return cmp.Compare(a.Author, b.Author)
-	})
-
-	if !slices.Equal(want, got) {
-		t.Fatalf("want %#v, got %#v", want, got)
-	}
+	assertTestBooks(t, bookList)
 }
 
-func TestOpenCatalog_LoadCatalogDataFromFile(t *testing.T) {
+func TestOpenCatalog_ReadsSameDataWrittenBySync(t *testing.T) {
 	t.Parallel()
-	catalog, err := books.OpenCatalog("testdata/catalog.json")
+
+	// the tempdir is cleaned up after the test, so we can be sure
+	path := t.TempDir() + "/catalog"
+	catalog := getTestCatalog()
+	err := catalog.Sync(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []books.Book{
-		{
-			ID:     "abc",
-			Title:  "In the Company of Cheerful Ladies",
-			Author: "Alexander McCall Smith",
-			Copies: 1,
-		},
-		{
-			ID:     "xyz",
-			Title:  "White Heat",
-			Author: "Dominic Sandbrook",
-			Copies: 2,
-		},
-	}
-	got := catalog.GetAllBooks()
 
-	slices.SortFunc(got, func(a, b books.Book) int {
-		return cmp.Compare(a.Author, b.Author)
-	})
-
-	if !slices.Equal(want, got) {
-		t.Fatalf("want %#v, got %#v", want, got)
+	newCatalog, err := books.OpenCatalog(path)
+	if err != nil {
+		t.Fatal(err)
 	}
+	bookList := newCatalog.GetAllBooks()
+
+	assertTestBooks(t, bookList)
 }
 
 func TestGetBook_FindsBookInCatalogByID(t *testing.T) {
@@ -135,10 +130,24 @@ func TestAddBook_AddsGivenBookToCatalog(t *testing.T) {
 		t.Fatal("book already present")
 	}
 
-	catalog.AddBook(newBook)
+	err := catalog.AddBook(newBook)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if _, ok := catalog.GetBook(newBook.ID); !ok {
 		t.Fatal("added book not found")
+	}
+}
+
+func TestAddBook_ReturnsErrorIfIDExists(t *testing.T) {
+	t.Parallel()
+	catalog := getTestCatalog()
+	existingBook := getTestCatalog().GetAllBooks()[0]
+
+	err := catalog.AddBook(existingBook)
+	if err == nil {
+		t.Fatal("want error for duplicate ID, got nil")
 	}
 }
 
@@ -150,5 +159,30 @@ func TestSetCopies_SetsNumbersOfCopiesToGivenValues(t *testing.T) {
 	book.SetCopies(12)
 	if book.Copies != 12 {
 		t.Fatalf("want 12 copies, got %d", book.Copies)
+	}
+}
+
+func TestSetCopies_OnCatalogModifiesSpecifiedBook(t *testing.T) {
+	t.Parallel()
+
+	catalog := getTestCatalog()
+	book, ok := catalog.GetBook("abc")
+	if !ok {
+		t.Fatal("book not found")
+	}
+
+	nextCopies := book.Copies + 1
+	err := catalog.SetCopies(book.ID, nextCopies)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	book, ok = catalog.GetBook("abc")
+	if !ok {
+		t.Fatal("Book not found")
+	}
+
+	if book.Copies != nextCopies {
+		t.Fatalf("want %d copies, got %d", nextCopies, book.Copies)
 	}
 }

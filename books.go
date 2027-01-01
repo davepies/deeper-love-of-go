@@ -19,8 +19,13 @@ func (book Book) String() string {
 	return fmt.Sprintf("%s by %s (copies: %d)", book.Title, book.Author, book.Copies)
 }
 
-func (book *Book) SetCopies(copies int) {
+func (book *Book) SetCopies(copies int) error {
+	if copies < 0 {
+		return fmt.Errorf("negative number of copies: %d", copies)
+	}
+
 	book.Copies = copies
+	return nil
 }
 
 type Catalog map[string]Book
@@ -39,8 +44,14 @@ func (catalog Catalog) GetBook(ID string) (Book, bool) {
 	return book, ok
 }
 
-func (catalog Catalog) AddBook(book Book) {
+func (catalog Catalog) AddBook(book Book) error {
+	if _, ok := catalog[book.ID]; ok {
+		return fmt.Errorf("ID %q already exists", book.ID)
+	}
+
 	catalog[book.ID] = book
+
+	return nil
 }
 
 func OpenCatalog(path string) (*Catalog, error) {
@@ -57,4 +68,35 @@ func OpenCatalog(path string) (*Catalog, error) {
 	}
 
 	return catalog, nil
+}
+
+func (catalog *Catalog) Sync(path string) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	err = json.MarshalWrite(file, catalog)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (catalog *Catalog) SetCopies(ID string, copies int) error {
+	book, ok := (*catalog)[ID]
+	if !ok {
+		return fmt.Errorf("ID %q not found", ID)
+	}
+
+	err := book.SetCopies(copies)
+	if err != nil {
+		return err
+	}
+
+	(*catalog)[ID] = book
+
+	return nil
 }
